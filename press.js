@@ -439,10 +439,16 @@
         var an = key(mu.away), hn = key(mu.home);
         if (an === 'TBD' || hn === 'TBD') return;
         var a = bump(an), h = bump(hn);
+        var decided = !!(mu.winner && mu.winner !== 'UNDECIDED');
+        /* ESPN leaves awayScore/homeScore at 0 until it finalizes the week (usually
+           Tuesday). The live totals ride in awayLive/homeLive, so the week counts as
+           played as soon as points exist, but the table only moves once ESPN decides
+           the game: an undecided game is never booked as a tie. */
+        var la = Number(mu.awayLive != null ? mu.awayLive : mu.awayScore) || 0;
+        var lh = Number(mu.homeLive != null ? mu.homeLive : mu.homeScore) || 0;
+        if (la > 0 || lh > 0 || decided) played = Math.max(played, Number(wk) || 0);
+        if (!decided) return;
         var as = Number(mu.awayScore) || 0, hs = Number(mu.homeScore) || 0;
-        var scored = (as > 0 || hs > 0 || mu.winner !== 'UNDECIDED');
-        if (!scored) return;
-        played = Math.max(played, Number(wk) || 0);
         a.pf += as; a.pa += hs; h.pf += hs; h.pa += as;
         if (mu.winner === 'AWAY') { a.w++; h.l++; a.games.push({ wk: +wk, res: 'W' }); h.games.push({ wk: +wk, res: 'L' }); }
         else if (mu.winner === 'HOME') { h.w++; a.l++; h.games.push({ wk: +wk, res: 'W' }); a.games.push({ wk: +wk, res: 'L' }); }
@@ -704,7 +710,9 @@
     if ($('benchH') && $('benchH').firstChild) $('benchH').firstChild.nodeValue = 'Bench Ledger ';
     $('numKicker').textContent = S.playedWeek ? ('Week ' + S.playedWeek + ' · The Numbers') : 'The Numbers';
     $('folioWk').textContent = S.playedWeek ? ('Week ' + S.playedWeek) : 'Preseason';
-    $('finalsH').textContent = S.playedWeek ? ('Week ' + S.playedWeek + ' Finals') : 'Week Finals';
+    var wkOpen = S.playedWeek && S.schedule && S.schedule.weeks &&
+      (S.schedule.weeks[S.playedWeek] || []).some(function (g) { return !g.winner || g.winner === 'UNDECIDED'; });
+    $('finalsH').textContent = S.playedWeek ? ('Week ' + S.playedWeek + (wkOpen ? ' Scores' : ' Finals')) : 'Week Finals';
 
     var starters = players.filter(function (p) { return p.starter && p.pts != null; });
 
@@ -783,13 +791,17 @@
     }
     var h = '';
     (d.weeks[S.playedWeek] || []).forEach(function (g) {
-      var as = Number(g.awayScore) || 0, hs = Number(g.homeScore) || 0;
-      var awayWon = g.winner === 'AWAY';
+      /* An undecided game is printed as Live: leader on top, no check mark. Only
+         ESPN's winner field earns "Final". */
+      var decided = !!(g.winner && g.winner !== 'UNDECIDED');
+      var as = Number(g.awayLive != null ? g.awayLive : g.awayScore) || 0;
+      var hs = Number(g.homeLive != null ? g.homeLive : g.homeScore) || 0;
+      var awayWon = decided ? g.winner === 'AWAY' : as >= hs;
       var w = awayWon ? { n: g.away, s: as, t: g.awayTopScorer } : { n: g.home, s: hs, t: g.homeTopScorer };
       var l = awayWon ? { n: g.home, s: hs, t: g.homeTopScorer } : { n: g.away, s: as, t: g.awayTopScorer };
-      h += '<div class="final"><div class="fl">Final</div>' +
-        '<div class="fr"><span>' + esc(fname(w.n)) + ' ✓</span><span>' + fmt(w.s) + '</span></div>' +
-        '<div class="fr lose"><span>' + esc(fname(l.n)) + '</span><span>' + fmt(l.s) + '</span></div>' +
+      h += '<div class="final"><div class="fl">' + (decided ? 'Final' : 'Live') + '</div>' +
+        '<div class="fr"><span>' + esc(fname(w.n)) + (decided ? ' ✓' : '') + '</span><span>' + fmt(w.s) + '</span></div>' +
+        '<div class="fr' + (decided ? ' lose' : '') + '"><span>' + esc(fname(l.n)) + '</span><span>' + fmt(l.s) + '</span></div>' +
         (w.t ? '<div class="fn">' + esc(w.t.name) + ' ' + fmt(w.t.points) + '</div>' : '') +
         '</div>';
     });
@@ -873,8 +885,19 @@
         var won = (g.side === 'away' && g.winner === 'AWAY') || (g.side === 'home' && g.winner === 'HOME');
         var top = (g.me.players || []).filter(function (p) { return p.starter && p.pts != null; })
           .sort(function (a, b) { return b.pts - a.pts; })[0];
-        note = (won ? 'Beat ' : 'Lost to ') + esc(fname(g.them && g.them.team)) + ' ' +
-          fmt(g.me.score) + '–' + fmt(g.them ? g.them.score : 0) + '. ' +
+        /* Monday morning: a game with starters still to play is not a loss. */
+        var open = !g.winner || g.winner === 'UNDECIDED';
+        var verb, tail = '. ';
+        if (open) {
+          var mine = Number(g.me.score) || 0, theirs = g.them ? Number(g.them.score) || 0 : 0;
+          var left = (Number(g.me.pending) || 0) + (g.them ? Number(g.them.pending) || 0 : 0);
+          verb = (mine > theirs ? 'Leads ' : mine < theirs ? 'Trails ' : 'Level with ');
+          if (left) tail = ', ' + left + ' still to play. ';
+        } else {
+          verb = won ? 'Beat ' : 'Lost to ';
+        }
+        note = verb + esc(fname(g.them && g.them.team)) + ' ' +
+          fmt(g.me.score) + '–' + fmt(g.them ? g.them.score : 0) + tail +
           (top ? esc(top.name) + ' led with ' + fmt(top.pts) + '. ' : '') +
           (g.me.bench ? fmt(g.me.bench) + ' left on the bench.' : '');
       } else if (s.g) {
