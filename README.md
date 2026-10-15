@@ -167,3 +167,21 @@ repo → **Settings → Pages → Unpublish site**. Reversible, deletes nothing.
 - Cloudflare Analytics: https://dash.cloudflare.com/6d4ca669573027c25dda30202affb06d/web-analytics/sites
 - Domain DNS (Squarespace): Squarespace account → Domains → wadi.solutions → DNS Settings
 - Draft night setup + runbook: `DRAFTNIGHT-SETUP.md`
+
+---
+
+## 6. MCP servers for Claude (`.mcp.json`)
+
+An **MCP server** is a small program that gives Claude extra tools. The `.mcp.json` file in the repo root tells Claude Code which servers to start when you open this folder, so anyone who clones the repo gets the same tools.
+
+Currently registered:
+
+| Server | What it does | Package |
+|---|---|---|
+| `rea` | **REA — Reverse Engineer Anything.** Lets Claude inspect binaries, Electron/JS bundles, APKs, firmware and network captures (HAR/pcap) by driving tools like Ghidra, Hopper and JADX for you. | [`rea-agents`](https://github.com/morluto/rea) (pinned to 6.5.0) |
+
+**Using it:** open this folder in Claude Code (needs Node 22.19+). The first time, Claude Code asks you to approve the project's MCP servers — say yes. Run `/mcp` to see that `rea` is connected. Then just ask, e.g. *"use rea to analyze this HAR file of the ESPN fantasy site."*
+
+**Upgrading:** change the version in `.mcp.json` (`rea-agents@X.Y.Z`). Pinning keeps it from changing under you.
+
+**Only analyze things you have the right to inspect** — your own apps, open-source software, or traffic you captured yourself.
