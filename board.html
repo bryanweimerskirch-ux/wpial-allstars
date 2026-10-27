@@ -2409,6 +2409,67 @@ loadSchedule();
 
 
       // ---- Standings (computed client-side from ESPN schedule data) ----
+      /* ESPN regular-season seeding (LM default, no divisions in this league).
+         rows: [{name, label, pct, pf, pa, games:[{opp, res}]}]. Returns a new array.
+         BEGIN espnSeedOrder — keep in sync with geSeedOrder_ in gelly-edition.gs. */
+      function espnSeedOrder(rows) {
+        const EPS = 1e-9;
+        const byPct = rows.slice().sort((x, y) => y.pct - x.pct);
+        const out = [];
+        for (let i = 0; i < byPct.length; ) {
+          let j = i + 1;
+          while (j < byPct.length && Math.abs(byPct[j].pct - byPct[i].pct) < EPS) j++;
+          let pool = byPct.slice(i, j);
+          while (pool.length) {
+            const pick = pickSeed(pool);
+            out.push(pick);
+            pool = pool.filter(r => r !== pick);
+          }
+          i = j;
+        }
+        return out;
+
+        function pickSeed(pool) {
+          if (pool.length === 1) return pool[0];
+          let cands = pool;
+          const h2h = h2hAmong(pool);
+          if (h2h) {
+            const best = Math.max.apply(null, pool.map(r => h2h[r.name]));
+            cands = pool.filter(r => Math.abs(h2h[r.name] - best) < EPS);
+            if (cands.length === 1) return cands[0];
+          }
+          return cands.slice().sort((x, y) =>
+            (y.pf - x.pf) || (y.pa - x.pa) || x.label.localeCompare(y.label))[0];
+        }
+
+        /* Win pct vs the other pool members, or null when the H2H tiebreaker is
+           invalid: some pair never met, or the pairs met unequal numbers of times. */
+        function h2hAmong(pool) {
+          const names = pool.map(r => r.name), inPool = {};
+          names.forEach(n => inPool[n] = true);
+          const meet = {}, score = {}, games = {};
+          pool.forEach(r => {
+            score[r.name] = 0; games[r.name] = 0;
+            (r.games || []).forEach(g => {
+              if (!g.opp || !inPool[g.opp] || g.opp === r.name) return;
+              meet[r.name + '|' + g.opp] = (meet[r.name + '|' + g.opp] || 0) + 1;
+              games[r.name]++;
+              score[r.name] += g.res === 'W' ? 1 : g.res === 'T' ? 0.5 : 0;
+            });
+          });
+          let n = null;
+          for (let a = 0; a < names.length; a++) for (let b = a + 1; b < names.length; b++) {
+            const c = meet[names[a] + '|' + names[b]] || 0;
+            if (c === 0) return null;
+            if (n === null) n = c; else if (c !== n) return null;
+          }
+          const pct = {};
+          names.forEach(nm => pct[nm] = games[nm] ? score[nm] / games[nm] : 0);
+          return pct;
+        }
+      }
+      /* END espnSeedOrder */
+
       function loadStandings() {
         const wrap = document.getElementById('standings-body');
         if (!wrap) return;
@@ -2442,7 +2503,8 @@ loadSchedule();
                 if (mu.winner === 'AWAY') { a.w++; h.l++; ar='W'; hr='L'; }
                 else if (mu.winner === 'HOME') { h.w++; a.l++; hr='W'; ar='L'; }
                 else { a.t++; h.t++; }
-                a.games.push({ wk: wk, res: ar }); h.games.push({ wk: wk, res: hr });
+                /* opp rides along for the ESPN H2H tiebreaker (espnSeedOrder below). */
+                a.games.push({ wk: wk, res: ar, opp: teamKey(mu.home) }); h.games.push({ wk: wk, res: hr, opp: teamKey(mu.away) });
                 /* Canon here too: `extra` below is keyed off Object.keys(rec), so a raw
                    drifted name would make extra[r.name] undefined and throw on e.apw++. */
                 (weekScores[wk] = weekScores[wk] || []).push({ name: teamKey(mu.away), pts: as }, { name: teamKey(mu.home), pts: hs });
@@ -2481,14 +2543,20 @@ loadSchedule();
                        pct: g ? (r.w + 0.5*r.t)/g : 0, streak: streak, last5: last5,
                        ap: (e.apw || e.apl || e.apt) ? fmtRec(e.apw, e.apl, e.apt) : '—',
                        hi: e.hi, med: (e.mw || e.ml) ? fmtRec(e.mw, e.ml, 0) : '—',
-                       bench: bench[name] || 0 };
+                       bench: bench[name] || 0, games: r.games };
             });
             /* One red number, not ten. The point of the column is a single name to point at. */
             const worstBench = benchLive ? Math.max.apply(null, rows.map(r => r.bench)) : -1;
             /* If somehow nobody has benched a point, nobody gets the marker — otherwise a
                league-wide tie at zero would paint every single row red. */
             const markWorst = benchLive && worstBench > 0;
-            rows.sort((x,y) => y.pct - x.pct || y.pf - x.pf || (y.pf-y.pa) - (x.pf-x.pa) || x.label.localeCompare(y.label));
+            /* ESPN LM seeding, not a plain sort. Ties on PCT go H2H among the tied teams
+               (valid only if every pair met equally often), then PF, then PA (more wins),
+               then a stable "coin flip". One seed at a time, restarting at H2H after each.
+               A PF tiebreak here had Return of The Mac over Mud Dogs while ESPN had it
+               the other way. Source: support.espn.com article 360036952471. */
+            const seeded = espnSeedOrder(rows);
+            rows.length = 0; Array.prototype.push.apply(rows, seeded);
             if (!rows.length) { wrap.innerHTML = '<p class="placeholder">Standings unavailable.</p>'; return; }
             const leader = rows[0];
             let out = '<div class="standings-scroll"><table class="standings-table"><thead><tr>'

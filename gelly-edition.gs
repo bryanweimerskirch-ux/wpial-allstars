@@ -73,7 +73,7 @@ function geSchedule_() {
 function geStandings_(sched) {
   if (!sched || !sched.ok || !sched.weeks) return { rows: [], week: 0 };
   var rec = {}, played = 0;
-  function bump(n) { if (!rec[n]) rec[n] = { w: 0, l: 0, t: 0, pf: 0, pa: 0, last: '' }; return rec[n]; }
+  function bump(n) { if (!rec[n]) rec[n] = { w: 0, l: 0, t: 0, pf: 0, pa: 0, last: '', games: [] }; return rec[n]; }
 
   Object.keys(sched.weeks).sort(function (a, b) { return a - b; }).forEach(function (wk) {
     (sched.weeks[wk] || []).forEach(function (mu) {
@@ -86,6 +86,7 @@ function geStandings_(sched) {
       if (mu.winner === 'AWAY') { a.w++; h.l++; a.last = 'W'; h.last = 'L'; }
       else if (mu.winner === 'HOME') { h.w++; a.l++; h.last = 'W'; a.last = 'L'; }
       else { a.t++; h.t++; a.last = 'T'; h.last = 'T'; }
+      a.games.push({ opp: mu.home, res: a.last }); h.games.push({ opp: mu.away, res: h.last });
     });
   });
 
@@ -93,10 +94,71 @@ function geStandings_(sched) {
     var r = rec[n], g = r.w + r.l + r.t;
     return { team: n, w: r.w, l: r.l, t: r.t,
              pf: Math.round(r.pf * 10) / 10, pa: Math.round(r.pa * 10) / 10,
-             pct: g ? (r.w + 0.5 * r.t) / g : 0, last: r.last };
-  }).sort(function (a, b) { return (b.pct - a.pct) || (b.pf - a.pf); });
+             pct: g ? (r.w + 0.5 * r.t) / g : 0, last: r.last, games: r.games };
+  });
+  rows = geSeedOrder_(rows);
+  rows.forEach(function (r) { delete r.games; });   // keep the prompt payload unchanged
 
   return { rows: rows, week: played };
+}
+
+/**
+ * ESPN LM seeding: ties on PCT go H2H among the tied teams (valid only when every
+ * pair met equally often), then PF, then PA (more wins), then a stable coin flip.
+ * One seed at a time, restarting at H2H after each. Mirrors espnSeedOrder in
+ * board.html — keep the two in sync. Source: support.espn.com article 360036952471.
+ */
+function geSeedOrder_(rows) {
+  var EPS = 1e-9, out = [];
+  var byPct = rows.slice().sort(function (a, b) { return b.pct - a.pct; });
+  for (var i = 0; i < byPct.length; ) {
+    var j = i + 1;
+    while (j < byPct.length && Math.abs(byPct[j].pct - byPct[i].pct) < EPS) j++;
+    var pool = byPct.slice(i, j);
+    while (pool.length) {
+      var pick = pickSeed(pool);
+      out.push(pick);
+      pool = pool.filter(function (r) { return r !== pick; });
+    }
+    i = j;
+  }
+  return out;
+
+  function pickSeed(pool) {
+    if (pool.length === 1) return pool[0];
+    var cands = pool, h2h = h2hAmong(pool);
+    if (h2h) {
+      var best = Math.max.apply(null, pool.map(function (r) { return h2h[r.team]; }));
+      cands = pool.filter(function (r) { return Math.abs(h2h[r.team] - best) < EPS; });
+      if (cands.length === 1) return cands[0];
+    }
+    return cands.slice().sort(function (a, b) {
+      return (b.pf - a.pf) || (b.pa - a.pa) || String(a.team).localeCompare(String(b.team));
+    })[0];
+  }
+
+  function h2hAmong(pool) {
+    var names = pool.map(function (r) { return r.team; }), inPool = {}, meet = {}, score = {}, games = {};
+    names.forEach(function (n) { inPool[n] = true; });
+    pool.forEach(function (r) {
+      score[r.team] = 0; games[r.team] = 0;
+      (r.games || []).forEach(function (g) {
+        if (!g.opp || !inPool[g.opp] || g.opp === r.team) return;
+        meet[r.team + '|' + g.opp] = (meet[r.team + '|' + g.opp] || 0) + 1;
+        games[r.team]++;
+        score[r.team] += g.res === 'W' ? 1 : g.res === 'T' ? 0.5 : 0;
+      });
+    });
+    var n = null;
+    for (var a = 0; a < names.length; a++) for (var b = a + 1; b < names.length; b++) {
+      var c = meet[names[a] + '|' + names[b]] || 0;
+      if (c === 0) return null;
+      if (n === null) n = c; else if (c !== n) return null;
+    }
+    var pct = {};
+    names.forEach(function (nm) { pct[nm] = games[nm] ? score[nm] / games[nm] : 0; });
+    return pct;
+  }
 }
 
 /** Everything the writer is allowed to know. Never throws. */
