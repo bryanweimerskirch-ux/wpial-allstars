@@ -317,10 +317,10 @@
     /* R-Q8: derived from the day of week, free-text `edition` still wins. Nothing
        server-side schedules a Sunday vs Wednesday edition, so the masthead does not
        promise one. */
-    /* Gelly files Sunday and Wednesday (gelly-edition.gs). Deriving "Midweek Wire"
-       from "not Sunday" labelled every other weekday as an edition day. */
+    /* Gelly files Tuesday (week in review, after MNF) and Wednesday
+       (gelly-edition.gs). Only those two days get a named chip. */
     var label = report.edition ? String(report.edition) :
-                (d.getDay() === 0 ? 'Sunday Edition' :
+                (d.getDay() === 2 ? 'Week in Review' :
                  d.getDay() === 3 ? 'Midweek Wire' : 'Edition');
     $('dlChip').textContent = label.toUpperCase();
 

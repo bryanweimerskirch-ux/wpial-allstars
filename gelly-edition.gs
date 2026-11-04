@@ -1,5 +1,11 @@
 /* ============================================================================
- * gelly-edition.gs — Gelly files the paper, Sunday and Wednesday.
+ * gelly-edition.gs — Gelly files the paper, Tuesday and Wednesday.
+ *
+ * WHY TUESDAY (2026-11-04): the recap used to file Sunday 9am, BEFORE that
+ * Sunday's games, so it recapped the previous week under a "this weekend"
+ * framing and sat on the front page next to the new week's scoreboard (Week 7
+ * lead vs Week 8 scores, Nov 1). Tuesday 9am is after Monday Night Football,
+ * so the week it recaps is final and is the one on the scoreboard.
  *
  * WHAT THIS REPLACES
  * `runOffseasonReport` (Tue/Fri 9am) wrote a <=500-character post to the FEED.
@@ -16,7 +22,7 @@
  * writes two rows and marks the column one, so an edition is self-contained.
  *
  * The mark rides in `edition`, which is documented-unvalidated free text
- * (Code.gs:1131) and already overrides the derived Sunday/Midweek chip. That is a
+ * (Code.gs:1131) and already overrides the derived edition chip. That is a
  * real use of an existing field, not a hack around a missing one — but it is a
  * CONTRACT: press.js reads `edition === 'Column'` and nothing else may write that
  * string into an InsiderReports row.
@@ -80,7 +86,9 @@ function geStandings_(sched) {
       if (mu.away === 'TBD' || mu.home === 'TBD') return;
       var a = bump(mu.away), h = bump(mu.home);
       var as = Number(mu.awayScore) || 0, hs = Number(mu.homeScore) || 0;
-      if (!(as > 0 || hs > 0 || mu.winner !== 'UNDECIDED')) return;
+      // Finals only. An in-progress week (TNF scored, winner UNDECIDED) used to
+      // count here as a played week of ties and become "the week" being recapped.
+      if (mu.winner !== 'AWAY' && mu.winner !== 'HOME' && mu.winner !== 'TIE') return;
       played = Math.max(played, Number(wk) || 0);
       a.pf += as; a.pa += hs; h.pf += hs; h.pa += as;
       if (mu.winner === 'AWAY') { a.w++; h.l++; a.last = 'W'; h.last = 'L'; }
@@ -472,6 +480,8 @@ function geBrief_(state) {
   }
 
   L.push('PHASE: in-season, week ' + state.week + ' is complete.');
+  L.push('Call it "Week ' + state.week + '". Never "this weekend", "today", "tonight" or "yesterday" ' +
+    '— readers may see this days later, next to a newer scoreboard.');
   L.push('');
   L.push('WEEK ' + state.week + ' RESULTS (winner first):');
   state.games.forEach(function (g) {
@@ -513,7 +523,7 @@ function geBrief_(state) {
 /* ------------------------------------------------------------------ writer */
 
 function geEditionLabel_(d) {
-  return d.getDay() === 0 ? 'Sunday Edition' : 'Midweek Wire';
+  return d.getDay() === 2 ? 'Week in Review' : 'Midweek Wire';
 }
 
 /**
@@ -703,7 +713,9 @@ function runGellyEdition() {
 }
 
 /**
- * Sunday and Wednesday, 9am, project timezone (America/Denver).
+ * Tuesday and Wednesday, 9am, project timezone (America/Denver). Tuesday is the
+ * week-in-review (after MNF, so every game is final); never schedule a recap
+ * before the week's last game.
  * Idempotent, and it removes the Tue/Fri off-season triggers this job replaces.
  * Run it once from the editor.
  */
@@ -715,9 +727,9 @@ function installGellyEditionTriggers() {
       ScriptApp.deleteTrigger(t); killed++;
     }
   });
-  ScriptApp.newTrigger('runGellyEdition').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(9).create();
+  ScriptApp.newTrigger('runGellyEdition').timeBased().onWeekDay(ScriptApp.WeekDay.TUESDAY).atHour(9).create();
   ScriptApp.newTrigger('runGellyEdition').timeBased().onWeekDay(ScriptApp.WeekDay.WEDNESDAY).atHour(9).create();
-  var msg = 'Installed Sun/Wed 9am edition triggers. Removed ' + killed + ' old trigger(s), ' +
+  var msg = 'Installed Tue/Wed 9am edition triggers. Removed ' + killed + ' old trigger(s), ' +
             'including the Tue/Fri off-season feed post this replaces.';
   console.log(msg);
   return msg;
