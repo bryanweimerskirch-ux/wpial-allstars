@@ -10,7 +10,8 @@
  * Record, points and PPG are now DERIVED from the H2HLog sheet (ESPN, member-GUID keyed),
  * and the current season is folded in as each week goes final.
  *
- * Also serves the RECORD BOOK (waHistRecords_, bottom of file) from the same log.
+ * Also serves the RECORD BOOK (waHistRecords_, bottom of file) from the same log, and names
+ * franchises that have left the league (waHistDeparted_) from the names they played under.
  *
  * WHAT IS STILL THE BASELINE
  * Titles, average finish, best draft steal and the canon name still come from
@@ -40,6 +41,10 @@
 var WA_HIST_CACHE = 'wa_hist_live_v1';
 var WA_HIST_TTL   = 3600;
 var WA_HIST_TIER  = 'tier';
+/* Team names AS PLAYED, per meeting. Only used to name franchises that have since left the
+   league (current franchises are always named from the registry). Never used as a key. */
+var WA_HIST_NAME_A = 'name_a';
+var WA_HIST_NAME_B = 'name_b';
 
 function waHistCategory_(tier) {
   var t = String(tier || 'NONE').toUpperCase();
@@ -48,17 +53,31 @@ function waHistCategory_(tier) {
   return 'consolation';
 }
 
-/* Make sure the sheet has a `tier` header. Appended at the end, never inserted, so every
-   existing column keeps its index and nothing reading H2HLog by position can shift. */
+/* Make sure the sheet has the `tier`, `name_a`, `name_b` headers. Appended at the end, never
+   inserted, so every existing column keeps its index and nothing reading H2HLog by position
+   can shift. */
 function waHistEnsureTier_(sh) {
   var lastCol = sh.getLastColumn();
   var header = sh.getRange(1, 1, 1, lastCol).getValues()[0];
   var cols = waH2hCols_(header);
-  if (cols[WA_HIST_TIER] === undefined) {
-    sh.getRange(1, lastCol + 1).setValue(WA_HIST_TIER);
-    header.push(WA_HIST_TIER);
-  }
+  [WA_HIST_TIER, WA_HIST_NAME_A, WA_HIST_NAME_B].forEach(function (h) {
+    if (cols[h] === undefined) {
+      sh.getRange(1, header.length + 1).setValue(h);
+      header.push(h);
+      cols[h] = header.length - 1;
+    }
+  });
   return header;
+}
+
+function waHistTeamNames_(d) {
+  var m = {}, teams = (d && d.teams) || [], i, t, nm;
+  for (i = 0; i < teams.length; i++) {
+    t = teams[i];
+    nm = String(t.name || ((t.location || '') + ' ' + (t.nickname || ''))).replace(/\s+/g, ' ').trim();
+    if (nm) m[t.id] = nm;
+  }
+  return m;
 }
 
 /* ---------------------------------------------------------------------------
@@ -80,9 +99,10 @@ function syncH2hLog(full) {
     key = [vals[i][cols.season], vals[i][cols.week], vals[i][cols.guid_a], vals[i][cols.guid_b]].join('|');
     rowAt[key] = i + 1;
     if (String(vals[i][cols.source]) === 'manual') isManual[key] = true;
-    else if (!String(vals[i][cols.tier] || '')) needFull = true;
+    else if (!String(vals[i][cols.tier] || '') ||
+             !String(vals[i][cols.name_a] || vals[i][cols.name_b] || '')) needFull = true;
   }
-  /* A sheet with untagged rows can't be split into categories. Walk everything once. */
+  /* A sheet with untagged or unnamed rows: walk everything once. */
   if (needFull) full = true;
 
   var thisSeason = Number(ESPN_SEASON) || (new Date()).getFullYear();
@@ -96,6 +116,7 @@ function syncH2hLog(full) {
     var d = waH2hFetch_(y, 'teams');
     if (!d || !d.schedule || !d.schedule.length) { report.push(y + ': UNREACHABLE'); continue; }
     var guidOf = waH2hGuidMap_(d);
+    var nameOf = waHistTeamNames_(d);
     var sch = d.schedule, kept = 0, byes = 0, j;
 
     for (j = 0; j < sch.length; j++) {
@@ -126,6 +147,9 @@ function syncH2hLog(full) {
       row[cols.espn_team_b] = flip ? aId : hId;
       row[cols.source]      = 'espn';
       row[cols.tier]        = tier;
+      var na = (aId !== null && nameOf[aId]) || '', nh = (hId !== null && nameOf[hId]) || '';
+      row[cols.name_a]      = flip ? nh : na;
+      row[cols.name_b]      = flip ? na : nh;
 
       key = [row[cols.season], row[cols.week], row[cols.guid_a], row[cols.guid_b]].join('|');
       if (isManual[key]) { protectedRows++; continue; }
@@ -305,6 +329,7 @@ function waHistBuild_() {
   });
 
   var book = waHistRecords_(vals, thisSeason);
+  var departed = waHistDeparted_(vals, history);
   return {
     ok: true,
     updated: (new Date()).toISOString(),
@@ -312,7 +337,8 @@ function waHistBuild_() {
     throughWeek: agg.throughWeek,
     derived: derivedCount,
     franchises: rows,
-    records: book.records
+    records: book.records,
+    departed: departed
   };
 }
 
@@ -537,5 +563,35 @@ function waHistRecords_(vals, thisSeason) {
   leaderboard('playoff_apps', 'Most playoff appearances', apps);
   leaderboard('playoff_wins', 'Most playoff wins', pw);
 
+  return out;
+}
+
+/* ---------------------------------------------------------------------------
+ * waHistDeparted_ — every member GUID in the log that is NOT a current franchise, with the
+ * team name it last played under, every name it used, and its first/last season. Names come
+ * from the name_a/name_b columns (as ESPN reported them that season). Pure function.
+ * ------------------------------------------------------------------------ */
+function waHistDeparted_(vals, history) {
+  var out = {};
+  if (!vals || vals.length < 2) return out;
+  var cols = waH2hCols_(vals[0]);
+  if (cols[WA_HIST_NAME_A] === undefined) return out;
+  var i, sides = [['guid_a', 'name_a'], ['guid_b', 'name_b']];
+  for (i = 1; i < vals.length; i++) {
+    var season = Number(vals[i][cols.season]), k;
+    for (k = 0; k < 2; k++) {
+      var g = String(vals[i][cols[sides[k][0]]] || '');
+      if (!g || (history && history[g])) continue;
+      var nm = String(vals[i][cols[sides[k][1]]] || '').trim();
+      var d = out[g] || (out[g] = { name: '', nameSeason: 0, names: [], first: season, last: season });
+      if (season < d.first) d.first = season;
+      if (season > d.last) d.last = season;
+      if (nm) {
+        if (season >= d.nameSeason) { d.name = nm; d.nameSeason = season; }
+        if (d.names.indexOf(nm) < 0) d.names.push(nm);
+      }
+    }
+  }
+  for (var g2 in out) if (out.hasOwnProperty(g2)) delete out[g2].nameSeason;
   return out;
 }

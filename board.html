@@ -628,7 +628,7 @@
        feed answers, so a fallback to the hand-kept feed never shows an empty card. -->
   <div class="card" id="recordbook" hidden>
     <h3>Record book <span class="badge" id="recordbook-thru" hidden></span></h3>
-    <p class="sub" style="margin-bottom:10px;">Rebuilt from every ESPN matchup since 2019 after each week goes final. Single games include playoffs (marked); streaks and seasons are regular season; consolation games don't count.</p>
+    <p class="sub" style="margin-bottom:10px;">Rebuilt from every ESPN matchup since 2019 after each week goes final. Single games include playoffs (marked); streaks and seasons are regular season; consolation games don't count. &#x26B0;&#xFE0F; marks a franchise that has since left the league &mdash; its records still stand.</p>
     <style>
       #recordbook .rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 24px;}
       #recordbook .rb-grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px;padding-bottom:3px;border-bottom:1px solid var(--line);}
@@ -637,6 +637,8 @@
       #recordbook .rb-label{font-size:12px;color:var(--muted);}
       #recordbook .rb-val{font-weight:700;font-variant-numeric:tabular-nums;}
       #recordbook .rb-detail{font-size:12.5px;line-height:1.4;}
+      #recordbook .rb-gone{color:var(--muted);font-style:italic;cursor:help;}
+      #recordbook .rb-rip{display:inline-block;font-style:normal;font-size:10px;letter-spacing:.04em;padding:0 5px;border:1px solid var(--line);border-radius:3px;vertical-align:1px;white-space:nowrap;}
       #recordbook .rb-new{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.06em;background:var(--text);color:var(--card);vertical-align:1px;}
     </style>
     <div class="rb-grid" id="recordbook-body"></div>
@@ -2849,10 +2851,21 @@ function renderHistoryMeta() {
    canon) and then teamDisplayName(), like every other name on the page. A GUID with no
    history row belongs to an owner who has left the league. */
 let historyRecords = null;
+let historyDeparted = {};
 
+/* Returns HTML. A current franchise gets today's name. A franchise that has left the league
+   gets the team name it last played under (from ESPN, as of that season), greyed, with a
+   graveyard tag; its hover lists every name it used and its seasons. */
 function recordName(guid) {
   const row = (historyRows || []).find(f => f.guid === guid);
-  return row ? teamDisplayName((row.name || '').trim()) : 'a departed franchise';
+  if (row) return escapeHtml(teamDisplayName((row.name || '').trim()));
+  const d = historyDeparted[guid];
+  if (!d || !d.name) return '<span class="rb-gone">a departed franchise <span class="rb-rip">\u26B0\uFE0F departed</span></span>';
+  const span = d.first === d.last ? String(d.first) : d.first + '\u2013' + d.last;
+  const also = (d.names || []).filter(n => n !== d.name);
+  const tip = 'No longer in the league \u2014 played ' + span + (also.length ? '. Also known as ' + also.join(', ') : '');
+  return '<span class="rb-gone" title="' + escapeHtml(tip) + '">' + escapeHtml(d.name) +
+    ' <span class="rb-rip">\u26B0\uFE0F departed \u2019' + String(d.last).slice(-2) + '</span></span>';
 }
 
 function recordWhen(season, week, playoff) {
@@ -2860,8 +2873,8 @@ function recordWhen(season, week, playoff) {
 }
 
 function recordEntryText(rec, e) {
-  const n = escapeHtml(recordName(e.guid));
-  const opp = e.opp ? escapeHtml(recordName(e.opp)) : '';
+  const n = recordName(e.guid);
+  const opp = e.opp ? recordName(e.opp) : '';
   const pts = v => Number(v).toFixed(2);
   switch (rec.kind) {
     case 'game':
@@ -2935,6 +2948,7 @@ function loadHistoryTable() {
     if (!ok(data)) throw new Error('no live data');
     historyMeta = { live: true, season: data.season, throughWeek: data.throughWeek };
     historyRecords = data.records || null;
+    historyDeparted = data.departed || {};
     return data;
   }).catch(() => waJSON(WEB_APP_URL + '?action=history').then(data => {
     if (!ok(data)) throw new Error('no data');
