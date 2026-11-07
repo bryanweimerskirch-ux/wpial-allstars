@@ -607,7 +607,9 @@
        league records, not from ESPN, and the project's own audit found them wrong for
        nine of ten franchises. An ESPN badge would lend ESPN's authority to numbers ESPN
        never produced — the worst possible outcome for a provenance feature. -->
-  <p class="srcnote" style="max-width:none;">
+  <!-- #history-srcnote is rewritten by loadHistoryTable() only when the ESPN-derived
+       history_live feed answers. If it falls back to the hand-kept feed, this text stands. -->
+  <p class="srcnote" id="history-srcnote" style="max-width:none;">
     <b>League records, not ESPN.</b> All-time totals are kept by hand and are still being
     reconciled &mdash; treat the season-by-season results as authoritative and the all-time
     tallies as provisional.
@@ -620,6 +622,24 @@
     <div class="row"><div class="players">Tied for most podiums: Kweef Farts (champion '19, 3rd '20, 3rd '22) and Return of The Mac (3rd '21, 3rd '23, champion '25) &mdash; 3 apiece, one title each.</div></div>
     <div class="row"><div class="players">Sneaky champs: THE Vagitarians (2020) and Under The InfluWENTZ (2019) both won titles at 6-7.</div></div>
     <div class="row"><div class="players">Worst finish: THE Vagitarians, 2-12 in 2024.</div></div>
+  </div>
+
+  <!-- Record book: derived from the ESPN game log by history_live.gs. Hidden until that
+       feed answers, so a fallback to the hand-kept feed never shows an empty card. -->
+  <div class="card" id="recordbook" hidden>
+    <h3>Record book <span class="badge" id="recordbook-thru" hidden></span></h3>
+    <p class="sub" style="margin-bottom:10px;">Rebuilt from every ESPN matchup since 2019 after each week goes final. Single games include playoffs (marked); streaks and seasons are regular season; consolation games don't count.</p>
+    <style>
+      #recordbook .rb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 24px;}
+      #recordbook .rb-grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 2px;padding-bottom:3px;border-bottom:1px solid var(--line);}
+      #recordbook .rb-row{padding:6px 0;border-bottom:1px dashed var(--line);}
+      #recordbook .rb-row:last-child{border-bottom:0;}
+      #recordbook .rb-label{font-size:12px;color:var(--muted);}
+      #recordbook .rb-val{font-weight:700;font-variant-numeric:tabular-nums;}
+      #recordbook .rb-detail{font-size:12.5px;line-height:1.4;}
+      #recordbook .rb-new{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;font-size:10px;font-weight:700;letter-spacing:.06em;background:var(--text);color:var(--card);vertical-align:1px;}
+    </style>
+    <div class="rb-grid" id="recordbook-body"></div>
   </div>
 
   <div class="card">
@@ -654,23 +674,44 @@
   </div>
 
   <div class="card">
-    <h3>Career wins by franchise <span class="badge">sorted by total wins</span></h3>
-    <p class="sub" style="margin-bottom:8px;">Every win counts toward the current franchise, no matter what it was named that season. Grade reflects average final standing across a 10-team league (1st = A+, last = F), not weekly record &mdash; pulled and verified directly from ESPN Final Standings, 2019&ndash;2025.</p>
+    <h3>Career records by franchise <span class="badge">sorted by career win%</span> <span class="badge" id="history-thru" hidden></span></h3>
+    <p class="sub" style="margin-bottom:8px;">Every game counts toward the current franchise, no matter what it was named that season. Regular season and playoffs are tallied separately &mdash; consolation games count toward neither. Grade reflects average final standing across a 10-team league (1st = A+, last = F), not weekly record.</p>
+    <style>
+      #history-table th,#history-table td{padding:4px 8px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+      #history-table th:first-child,#history-table td:first-child{padding-left:0;white-space:normal;min-width:120px;}
+      #history-table .hgrp th{border-bottom:1px solid var(--line);text-align:center;font-weight:600;}
+      #history-table .hsplit{border-left:1px solid var(--line);}
+      #history-table .po-none{color:var(--muted);}
+      /* .badge sets display:inline-block, which beats [hidden]. */
+      #history .badge[hidden]{display:none;}
+    </style>
     <div style="overflow-x:auto;">
     <table id="history-table" style="width:100%;border-collapse:collapse;font-size:13px;">
-      <tr style="color:var(--muted);text-align:left;">
-        <th style="padding:4px 8px 4px 0;">Franchise</th>
-        <th style="padding:4px 8px;">Record</th>
-        <th style="padding:4px 8px;">Win%</th>
-        <th style="padding:4px 8px;">PPG</th>
-        <th style="padding:4px 8px;">Total pts</th>
-        <th style="padding:4px 8px;">Titles</th>
-        <th style="padding:4px 8px;">Avg finish</th>
-        <th style="padding:4px 8px;" title="Best single-season fantasy point total by any player this franchise has ever drafted">Best Draft Steal</th>
-        <th style="padding:4px 8px;">Grade</th>
-      </tr>
+      <thead style="color:var(--muted);text-align:left;">
+        <tr class="hgrp">
+          <th></th>
+          <th colspan="4" class="hsplit">Regular season</th>
+          <th colspan="4" class="hsplit">Playoffs</th>
+          <th colspan="4" class="hsplit"></th>
+        </tr>
+        <tr>
+          <th>Franchise</th>
+          <th class="hsplit">Record</th>
+          <th>Win%</th>
+          <th>PPG</th>
+          <th>Total pts</th>
+          <th class="hsplit">Record</th>
+          <th>Win%</th>
+          <th>PPG</th>
+          <th>Total pts</th>
+          <th class="hsplit">Titles</th>
+          <th>Avg finish</th>
+          <th title="Best single-season fantasy point total by any player this franchise has ever drafted">Best Draft Steal</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
       <tbody id="history-table-body">
-        <tr><td colspan="9" style="padding:8px 0;color:var(--muted);">Loading records&hellip;</td></tr>
+        <tr><td colspan="13" style="padding:8px 0;color:var(--muted);">Loading records&hellip;</td></tr>
       </tbody>
     </table>
   </div>
@@ -2721,44 +2762,191 @@ const HISTORY_GRADES = {
 };
 let historyRows = null;
 
+/* Rows come from ?action=history_live (ESPN-derived, regular season and playoffs kept
+   apart, current season folded in weekly). If that route is missing or fails, fall back to
+   the hand-kept ?action=history feed, which has no playoff split, and show dashes there. */
+let historyMeta = null;
+
+function historyLine(b) {
+  if (!b || !b.games) return null;
+  return {
+    record: b.w + '-' + b.l + (b.t ? '-' + b.t : ''),
+    winPct: b.winPct != null ? (b.winPct * 100).toFixed(1) + '%' : '—',
+    ppg: b.ppg != null ? Number(b.ppg).toFixed(1) : '—',
+    pts: b.pf != null ? Math.round(b.pf).toLocaleString() : '—'
+  };
+}
+
+/* Old feed shape -> new shape, so render has one path. */
+function historyNormalize(f) {
+  if (f.regular) return f;
+  return Object.assign({}, f, {
+    regular: { w: f.wins, l: f.losses, t: f.ties || 0,
+               games: (f.wins || 0) + (f.losses || 0) + (f.ties || 0),
+               winPct: f.winPct, ppg: f.ppg, pf: f.pointsFor },
+    playoff: null
+  });
+}
+
+function historySort(rows) {
+  return rows.slice().sort((a, b) => {
+    const pa = a.regular.winPct == null ? -1 : a.regular.winPct;
+    const pb = b.regular.winPct == null ? -1 : b.regular.winPct;
+    return (pb - pa) || ((b.regular.w || 0) - (a.regular.w || 0));
+  });
+}
+
 function renderHistoryTable() {
   const body = document.getElementById('history-table-body');
   if (!body || !historyRows) return;
+  const dash = '—';
+  const cell = (v, cls) => '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + escapeHtml(String(v)) + '</td>';
   body.innerHTML = historyRows.map(f => {
     const canon = (f.name || '').trim();
     const fid = (window.WPIAL_FX && WPIAL_FX.resolve(canon)) || null;
     const name = teamDisplayName(canon);
-    const record = f.wins + '-' + f.losses + (f.ties ? '-' + f.ties : '');
-    const winPct = f.winPct != null ? (f.winPct * 100).toFixed(1) + '%' : '\u2014';
-    const ppg = f.ppg != null ? f.ppg.toFixed(1) : '\u2014';
-    const pts = f.pointsFor != null ? Math.round(f.pointsFor).toLocaleString() : '\u2014';
+    const reg = historyLine(f.regular) || { record: dash, winPct: dash, ppg: dash, pts: dash };
+    /* A franchise with no playoff games shows 0-0 once, not four dashes; a feed with no
+       playoff data at all (fallback) shows dashes. */
+    const poRaw = f.playoff;
+    const po = historyLine(poRaw);
     const titles = f.championships || 0;
-    const finish = f.avgFinish != null ? f.avgFinish.toFixed(1) : '\u2014';
-    const pick = f.bestPick ? (f.bestPick.player + ' (Rd ' + f.bestPick.round + ', \'' + String(f.bestPick.year).slice(-2) + ') ' + String.fromCharCode(183) + ' ' + f.bestPick.points.toFixed(1) + ' pts') : '\u2014';
-    const grade = (fid && HISTORY_GRADES[fid]) || '\u2014';
+    const finish = f.avgFinish != null ? f.avgFinish.toFixed(1) : dash;
+    const pick = f.bestPick ? (f.bestPick.player + ' (Rd ' + f.bestPick.round + ', \'' + String(f.bestPick.year).slice(-2) + ') ' + String.fromCharCode(183) + ' ' + f.bestPick.points.toFixed(1) + ' pts') : dash;
+    const grade = (fid && HISTORY_GRADES[fid]) || dash;
+    let poCells;
+    if (po) poCells = cell(po.record, 'hsplit') + cell(po.winPct) + cell(po.ppg) + cell(po.pts);
+    else if (poRaw) poCells = cell('0-0', 'hsplit po-none') + cell(dash, 'po-none') + cell(dash, 'po-none') + cell(dash, 'po-none');
+    else poCells = cell(dash, 'hsplit') + cell(dash) + cell(dash) + cell(dash);
     return '<tr>' +
-      '<td style="padding:4px 8px 4px 0;">' + escapeHtml(name) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(record) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(winPct) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(ppg) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(pts) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(String(titles)) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(finish) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(pick) + '</td>' +
-      '<td style="padding:4px 8px;">' + escapeHtml(grade) + '</td>' +
+      cell(name) +
+      cell(reg.record, 'hsplit') + cell(reg.winPct) + cell(reg.ppg) + cell(reg.pts) +
+      poCells +
+      cell(titles, 'hsplit') + cell(finish) + cell(pick) + cell(grade) +
     '</tr>';
   }).join('');
 }
 
+function renderHistoryMeta() {
+  const thru = document.getElementById('history-thru');
+  const note = document.getElementById('history-srcnote');
+  if (!historyMeta) return;
+  if (thru) {
+    if (historyMeta.throughWeek) {
+      thru.textContent = historyMeta.season + ' thru Week ' + historyMeta.throughWeek;
+      thru.hidden = false;
+    } else thru.hidden = true;
+  }
+  if (note && historyMeta.live) {
+    note.innerHTML = '<b>Records from ESPN.</b> Wins, losses and points are rebuilt from every ' +
+      'ESPN matchup since 2019 and update as each week goes final. Titles, finishes and draft ' +
+      'steals are league records.';
+  }
+}
+
+/* ---- Record book ------------------------------------------------------------------
+   Holders are member GUIDs. They resolve to today's name through the history rows (guid ->
+   canon) and then teamDisplayName(), like every other name on the page. A GUID with no
+   history row belongs to an owner who has left the league. */
+let historyRecords = null;
+
+function recordName(guid) {
+  const row = (historyRows || []).find(f => f.guid === guid);
+  return row ? teamDisplayName((row.name || '').trim()) : 'a departed franchise';
+}
+
+function recordWhen(season, week, playoff) {
+  return season + ' Wk ' + week + (playoff ? ' (playoffs)' : '');
+}
+
+function recordEntryText(rec, e) {
+  const n = escapeHtml(recordName(e.guid));
+  const opp = e.opp ? escapeHtml(recordName(e.opp)) : '';
+  const pts = v => Number(v).toFixed(2);
+  switch (rec.kind) {
+    case 'game':
+      return n + ' vs ' + opp + ' (' + pts(e.oppPts) + ') &middot; ' + recordWhen(e.season, e.week, e.playoff);
+    case 'margin':
+      return n + ' ' + pts(e.pts) + ', ' + opp + ' ' + pts(e.oppPts) + ' &middot; ' + recordWhen(e.season, e.week, e.playoff);
+    case 'streak':
+      return n + ' &middot; ' + e.start.season + ' Wk ' + e.start.week + ' &rarr; ' +
+        e.end.season + ' Wk ' + e.end.week + (e.active ? ' <b>(active)</b>' : '');
+    case 'season':
+      return n + ' &middot; ' + e.season + ' (' + pts(e.pf) + ' pts)';
+    case 'season_pts':
+      return n + ' &middot; ' + e.season + ' (' + e.w + '-' + e.l + (e.t ? '-' + e.t : '') + ')';
+    case 'count':
+      return n + ' &middot; ' + e.count;
+    default:
+      return n;
+  }
+}
+
+function recordValueText(rec) {
+  const e = rec.entries[0];
+  switch (rec.kind) {
+    case 'game': return Number(rec.value).toFixed(2) + ' pts';
+    case 'margin': return 'by ' + Number(rec.value).toFixed(2);
+    case 'streak': return rec.value + ' straight';
+    case 'season': return e.w + '-' + e.l + (e.t ? '-' + e.t : '');
+    case 'season_pts': return Number(rec.value).toFixed(2) + ' pts';
+    case 'count': return '';
+    default: return String(rec.value);
+  }
+}
+
+function renderRecordBook() {
+  const card = document.getElementById('recordbook');
+  const body = document.getElementById('recordbook-body');
+  if (!card || !body || !historyRecords || !historyRecords.length) return;
+  const groups = [];
+  historyRecords.forEach(r => {
+    let g = groups.find(x => x.name === r.group);
+    if (!g) groups.push(g = { name: r.group, recs: [] });
+    g.recs.push(r);
+  });
+  body.innerHTML = groups.map(g => '<div><div class="rb-grp">' + escapeHtml(g.name) + '</div>' +
+    g.recs.map(r => {
+      const val = recordValueText(r);
+      const more = r.kind !== 'count' && r.total > r.entries.length ? ' &middot; +' + (r.total - r.entries.length) + ' more' : '';
+      const lines = r.kind === 'count'
+        ? r.entries.map((e, i) => (i + 1) + '. ' + recordEntryText(r, e)).join('<br>')
+        : r.entries.map(e => recordEntryText(r, e)).join('<br>') + more;
+      return '<div class="rb-row">' +
+        '<div class="rb-label">' + escapeHtml(r.label) + (r.isNew ? '<span class="rb-new">NEW</span>' : '') + '</div>' +
+        (val ? '<div class="rb-val">' + escapeHtml(val) + (r.total > 1 && r.kind !== 'count' ? ' &middot; shared' : '') + '</div>' : '') +
+        '<div class="rb-detail">' + lines + '</div>' +
+      '</div>';
+    }).join('') + '</div>').join('');
+  const thru = document.getElementById('recordbook-thru');
+  if (thru) {
+    thru.textContent = historyMeta && historyMeta.throughWeek ? 'thru ' + historyMeta.season + ' Wk ' + historyMeta.throughWeek : '';
+    thru.hidden = !thru.textContent;
+  }
+  card.hidden = false;
+}
+document.addEventListener('wpial-profiles', renderRecordBook);
+
 function loadHistoryTable() {
   const body = document.getElementById('history-table-body');
   if (!body) return;
-  waJSON(WEB_APP_URL + '?action=history').then(data => {
-    if (!data || !data.ok || !data.franchises || !data.franchises.length) throw new Error('no data');
-    historyRows = data.franchises;
+  const ok = d => d && d.ok && d.franchises && d.franchises.length;
+  waJSON(WEB_APP_URL + '?action=history_live').then(data => {
+    if (!ok(data)) throw new Error('no live data');
+    historyMeta = { live: true, season: data.season, throughWeek: data.throughWeek };
+    historyRecords = data.records || null;
+    return data;
+  }).catch(() => waJSON(WEB_APP_URL + '?action=history').then(data => {
+    if (!ok(data)) throw new Error('no data');
+    historyMeta = { live: false };
+    return data;
+  })).then(data => {
+    historyRows = historySort(data.franchises.map(historyNormalize));
     renderHistoryTable();
+    renderHistoryMeta();
+    renderRecordBook();
   }).catch(() => {
-    body.innerHTML = '<tr><td colspan="9" style="padding:8px 0;color:var(--muted);">History data unavailable.</td></tr>';
+    body.innerHTML = '<tr><td colspan="13" style="padding:8px 0;color:var(--muted);">History data unavailable.</td></tr>';
   });
 }
 loadHistoryTable();
