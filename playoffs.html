@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WPIAL All Stars &mdash; Special Edition: The Playoff Picture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<script src="cbmode.js"></script>
+<style>
+/* playoffs.html — Special Edition: the Week 14 playoff picture and Worm Watch.
+   STATIC on purpose. Every scenario below was computed once, from ESPN results
+   through Week 13, with the same tiebreaker order as espnSeedOrder (board.html):
+   H2H among the tied clubs when every pair met equally, then PF, then PA.
+   It goes stale the moment Week 14 is final, and that is fine: it is an edition,
+   not a feed. Colour tokens come from theme.css (--pt-* print palette). */
+:root{ --hdr-h:96px; }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-size:14px;
+     font-family:'Barlow',-apple-system,'Segoe UI',Roboto,sans-serif;}
+a{color:var(--accent2)}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+header{background:var(--panel2);border-bottom:2px solid var(--accent);padding:10px 16px;
+       display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;flex-direction:column;line-height:1.05}
+.logo b{font-family:'Oswald';font-size:20px;color:var(--accent);letter-spacing:1.5px}
+.logo span{font-size:10px;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase}
+
+main{padding:18px 12px 40px}
+.sheet{max-width:1080px;margin:0 auto;background:var(--pt-paper);border:1px solid var(--pt-rule);
+       box-shadow:0 24px 60px rgba(0,0,0,.6);padding:26px 36px 0;
+       font-family:Georgia,'Times New Roman',serif;color:var(--pt-ink)}
+.ears{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:1.5px;
+      text-transform:uppercase;color:var(--pt-tan);padding-bottom:6px;gap:10px}
+.np-wrap{border-top:1px solid var(--pt-ink)}
+.np{text-align:center;border-bottom:3px double var(--pt-ink);padding:14px 0 9px}
+.np-tt{font-size:30px;font-weight:700;letter-spacing:7px;text-transform:uppercase;line-height:1}
+.np-sub{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--pt-date);margin-top:6px}
+.dateline{display:flex;justify-content:space-between;align-items:center;font-size:11px;gap:8px;
+          text-transform:uppercase;letter-spacing:1.5px;color:var(--pt-date);
+          border-bottom:1px solid var(--pt-rule);padding:8px 0;margin-bottom:18px}
+.ed-chip{background:var(--pt-red);color:var(--pt-paper);padding:2px 10px;font-size:10px;letter-spacing:2px}
+
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0}
+.gcol{padding-right:22px;border-right:1px solid var(--pt-rule);min-width:0}
+.grail{padding-left:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+
+.kicker{font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+        color:var(--pt-red);margin-bottom:8px}
+h1.hed{font-size:38px;line-height:1.06;margin:0 0 10px;font-weight:700}
+.deck{font-size:16px;font-style:italic;color:var(--pt-date);line-height:1.45;margin-bottom:10px}
+.byline{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--pt-tan);
+        border-top:1px solid var(--pt-rule);border-bottom:1px solid var(--pt-rule);
+        padding:6px 0;margin-bottom:14px}
+.byline b{color:var(--pt-ink)}
+.top{max-width:780px}
+.flow{font-size:14px;line-height:1.62}
+.flow p{margin:0 0 11px}
+.flow ul{margin:0 0 11px;padding-left:20px}
+.flow li{margin-bottom:6px}
+.sect-rule{border-top:2px solid var(--pt-ink);margin-top:22px;padding-top:10px}
+.sect-h{font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;margin:0 0 10px;
+        font-family:Georgia,serif}
+.team{border-top:1px solid var(--pt-rule);padding-top:12px;margin-top:14px}
+.team h3{font-size:20px;margin:0 0 2px;font-weight:700}
+.team .rec{font-family:'Barlow Semi Condensed',sans-serif;font-size:11px;letter-spacing:1.5px;
+           text-transform:uppercase;color:var(--pt-tan);margin-bottom:8px}
+.must{font-weight:700}
+.wormsec{background:var(--pt-worm);border:2px solid var(--pt-red);margin-top:22px;padding:0 14px 6px}
+.wormsec>.wh{background:var(--pt-red);color:var(--pt-paper);margin:0 -14px 12px;padding:6px 14px;
+             font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase}
+.wormsec h3{font-size:17px;margin:16px 0 6px}
+
+.box{border:1px solid var(--pt-ink)}
+.box>.bh{border-bottom:1px solid var(--pt-ink);font-size:11px;font-weight:700;letter-spacing:2px;
+         text-transform:uppercase;padding:5px 10px;display:flex;justify-content:space-between;gap:8px}
+.box>.bh em{font-style:normal;color:var(--pt-tan);letter-spacing:.5px;font-weight:500}
+.box.solid{border:2px solid var(--pt-ink)}
+.box.solid>.bh{background:var(--pt-ink);color:var(--pt-paper)}
+.box.solid>.bh em{color:var(--pt-plate-hi)}
+.box>.bb{padding:8px 10px;font-size:12.5px;line-height:1.55}
+.agate{font-family:'Barlow Semi Condensed',sans-serif}
+table.st{width:100%;border-collapse:collapse;font-family:'Barlow Semi Condensed',sans-serif;font-size:12.5px}
+table.st th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--pt-tan);
+            text-align:left;font-weight:600;padding:5px 6px;border-bottom:1px solid var(--pt-ink)}
+table.st td{padding:5px 6px;border-bottom:1px dotted var(--pt-dot)}
+table.st td.n{text-align:right;font-variant-numeric:tabular-nums}
+table.st th.n{text-align:right}
+table.st tr.cut td{border-bottom:2px solid var(--pt-red)}
+table.st .tag{font-size:9.5px;letter-spacing:1px;font-weight:700;color:var(--pt-red)}
+.slate div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted var(--pt-dot)}
+.slate div:last-child{border-bottom:none}
+.slate i{font-style:normal;color:var(--pt-tan)}
+.foot-note{font-size:10px;color:var(--pt-tan);padding-top:5px;line-height:1.5}
+.call{border:2px solid var(--pt-ink);padding:10px 12px;margin-top:22px}
+.call .kicker{margin-bottom:4px}
+.folio{border-top:1px solid var(--pt-rule);margin-top:20px;padding:8px 0 14px;
+       display:flex;justify-content:space-between;gap:10px;font-size:9.5px;letter-spacing:1.5px;
+       text-transform:uppercase;color:var(--pt-tan)}
+.folio a{color:var(--pt-ink)}
+
+@media (max-width:820px){
+  .pgrid{grid-template-columns:minmax(0,1fr)}
+  .gcol{padding-right:0;border-right:none}
+  .grail{padding-left:0;order:-1;margin-bottom:18px}
+}
+@media (max-width:699px){
+  main{padding:10px 6px 30px}
+  .sheet{padding:14px 14px 0}
+  .np-tt{font-size:20px;letter-spacing:3px}
+  .np-sub{font-size:8.5px;letter-spacing:2px}
+  .dateline{flex-direction:column;align-items:flex-start;gap:4px;font-size:10px}
+  .ears span:last-child{display:none}
+  h1.hed{font-size:27px}
+  .deck{font-size:14.5px}
+  .flow{font-size:15px;line-height:1.6}
+  .folio{flex-direction:column}
+}
+@media (pointer:coarse){
+  header a,header button,nav a,nav button{min-height:44px;min-width:44px;display:inline-flex;
+    align-items:center;justify-content:center;padding:6px 8px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><b>WPIAL ALL STARS</b><span>Special Edition</span></div>
+</header>
+
+<main>
+<article class="sheet" aria-labelledby="hed">
+  <div class="ears">
+    <span>Forecast: one Sunday, six clubs sweating</span>
+    <span>Est. 2019</span>
+  </div>
+  <div class="np-wrap"><div class="np">
+    <div class="np-tt">The Rocky Mountain Valley Dispatch</div>
+    <div class="np-sub">Special Edition &middot; The Playoff Picture &middot; Official League Wire</div>
+  </div></div>
+  <div class="dateline">
+    <span>Entering Week 14 &middot; Final regular-season week</span>
+    <span>Tuesday, December 8, 2026</span>
+    <span class="ed-chip">SPECIAL EDITION</span>
+  </div>
+
+  <div class="top">
+      <div class="kicker">Playoff Picture Extra</div>
+    <h1 class="hed" id="hed">Four Clubs In, Six Still Breathing, One Sunday To Sort It Out</h1>
+    <div class="deck">Every path to the last two playoff seats, the bye race, and the full map of who can still eat the worm.</div>
+    <div class="byline">By <b>Gelly</b> &middot; Insider analyst, who ran every combination so you don't have to</div>
+
+  </div>
+  <div class="pgrid">
+    <div class="gcol">
+      <div class="flow">
+        <p>Thirteen weeks of nonsense and the WPIAL All Stars have narrowed it down to almost nothing. Four clubs are in. Two seats are left. <b>Every single team outside the top six still has a path.</b> Some of those paths are a sidewalk. Some are a tightrope over a volcano.</p>
+        <p>The Gelly ran every Week 14 combination through the ESPN tiebreakers: record first, then head-to-head among the tied clubs when everyone has met the same number of times, then total points. You're welcome. You'll still get it wrong.</p>
+      </div>
+
+      <div class="sect-rule"><h2 class="sect-h">Already punched</h2></div>
+      <div class="flow">
+        <p><b>Return of The Mac, Mud Dogs, G. O. A. T., Bijan Mustard.</b> Locked. Enjoy your Sunday, you're playing for seeding and bragging rights.</p>
+        <p><b>The bye race</b> (top two seeds skip round one):</p>
+        <ul>
+          <li><b>Return of The Mac</b> has clinched a bye. Win and it's the 1 seed.</li>
+          <li><b>Mud Dogs</b> get a bye with a win. Lose, and they keep it only if G. O. A. T. also loses, or if they outscore G. O. A. T. by more than 71.74 this week (G. O. A. T. holds that season points lead, and head-to-head is split 1-1).</li>
+          <li><b>G. O. A. T.</b> needs to beat Kweef Farts and have Mud Dogs lose to Drake Draaaake?. If Return of The Mac also loses, G. O. A. T. can even steal the 1 seed, but only by outscoring them by more than 167.46 this week. Bring a snack, that one takes a while.</li>
+          <li><b>Bijan Mustard</b> is a 3 or a 4, and could slide to 5 if it loses and Bindgamer3 wins, because Bindgamer3 owns the head-to-head. Bijan's season points lead over G. O. A. T. is <b>0.66</b>. Not a typo. Sixty-six hundredths.</li>
+        </ul>
+      </div>
+
+      <div class="sect-rule"><h2 class="sect-h">The bubble: every path, club by club</h2></div>
+
+      <section class="team flow">
+        <h3>Bindgamer3</h3><div class="rec">6-7 &middot; currently 5th</div>
+        <p class="must">Beat THE Vagitarians and you're in. That's it. That's the whole note.</p>
+        <p>Lose, and it gets weird:</p>
+        <ul>
+          <li><b>If Kweef Farts wins:</b> you need CuckRodgers to beat Bijan Mustard <b>and</b> both Mean Machine and Drake Draaaake? to lose. That makes a three-way tie at 6-8 with the Vagitarians and CuckRodgers, and you're 3-1 against those two. Any other combination and the Vagitarians take the seat on points.</li>
+          <li><b>If Kweef Farts loses:</b> two seats open up. You're in if CuckRodgers loses and Mean Machine doesn't outscore you by more than 2.32 this week (that's your entire season points lead over them). If CuckRodgers wins, you need to outscore them by more than 63.28.</li>
+        </ul>
+      </section>
+
+      <section class="team flow">
+        <h3>Kweef Farts</h3><div class="rec">6-7 &middot; currently 6th</div>
+        <p class="must">Beat G. O. A. T. and you're in.</p>
+        <p>Lose, and:</p>
+        <ul>
+          <li><b>If Bindgamer3 wins:</b> you're still in, unless two or more of CuckRodgers, Mean Machine and Drake Draaaake? win. You beat every one of them head-to-head, so one at a time can't hurt you. Two at a time sends it to points, and you have the fewest points of anyone not named Drake.</li>
+          <li><b>If THE Vagitarians win:</b> you need a points miracle: CuckRodgers and Mean Machine both lose, and you outscore Bindgamer3 by more than 126.58. The league's worst bench is going to have to start playing.</li>
+        </ul>
+      </section>
+
+      <section class="team flow">
+        <h3>THE Vagitarians</h3><div class="rec">5-8 &middot; first team out</div>
+        <p class="must">You have to beat Bindgamer3. Lose and you're 5-9 and finished.</p>
+        <p>Win, and:</p>
+        <ul>
+          <li><b>If Kweef Farts loses:</b> you're in. Two seats, and you have more season points than anyone in the 6-8 pile. The only way out is CuckRodgers and Mean Machine both winning and both passing you on points (39.38 and 104.98 respectively).</li>
+          <li><b>If Kweef Farts wins:</b> one seat. You're in unless CuckRodgers beats Bijan Mustard. If CuckRodgers does win, root like hell for Mean Machine or Drake Draaaake? to win too. If they both lose, it's a clean three-way that Bindgamer3 wins on head-to-head and you're out. If either one wins, it goes to points, where you lead CuckRodgers by 39.38.</li>
+        </ul>
+        <p>Yes, the Vagitarians' season may come down to cheering for Drake Draaaake?. Nobody said this would be dignified.</p>
+      </section>
+
+      <section class="team flow">
+        <h3>CuckRodgers</h3><div class="rec">5-8</div>
+        <p>The Steelers cut the real Aaron Rodgers two weeks ago and this franchise still hasn't cut the name. Loyalty. Anyway. <span class="must">You have to beat Bijan Mustard.</span> Then:</p>
+        <ul>
+          <li><b>Bindgamer3 and Kweef Farts both win:</b> you're out.</li>
+          <li><b>Bindgamer3 wins, Kweef Farts loses:</b> you need Mean Machine or Drake Draaaake? to win too. One-on-one, Kweef Farts beat you, and head-to-head wins it. Add a third club and it goes to points, where you lead the field (just don't let Mean Machine outscore you by more than 65.60).</li>
+          <li><b>THE Vagitarians win, Kweef Farts loses:</b> you're in, unless Bindgamer3 outscores you by more than 63.28 or Mean Machine wins and outscores you by more than 65.60.</li>
+          <li><b>THE Vagitarians win, Kweef Farts wins:</b> you need Mean Machine or Drake Draaaake? to win (otherwise Bindgamer3 takes the three-way) <b>and</b> you have to outscore the Vagitarians by more than 39.38.</li>
+        </ul>
+      </section>
+
+      <section class="team flow">
+        <h3>Mean Machine</h3><div class="rec">5-8</div>
+        <p class="must">You have to beat Return of The Mac. The 9-4 Return of The Mac. Good luck.</p>
+        <p>Then:</p>
+        <ul>
+          <li><b>Bindgamer3 and Kweef Farts both win:</b> you're out.</li>
+          <li><b>Bindgamer3 wins, Kweef Farts loses:</b> one-on-one, Kweef Farts owns you 2-0. You need Drake Draaaake? to win too, which sends it to points where you lead Kweef by 124.26. Or CuckRodgers wins and you outscore CuckRodgers by more than 65.60.</li>
+          <li><b>THE Vagitarians win, Kweef Farts loses:</b> this is your best door. You and Bindgamer3 are fighting on points and you trail by <b>2.32</b>. Outscore Bindgamer3 by more than 2.32 and you're in. If CuckRodgers also wins, you need to clear them by more than 65.60 too.</li>
+          <li><b>THE Vagitarians win, Kweef Farts wins:</b> you need to outscore the Vagitarians by more than 104.98. Light a candle.</li>
+        </ul>
+      </section>
+
+      <section class="team flow">
+        <h3>Drake Draaaake?</h3><div class="rec">5-8</div>
+        <p>Technically alive. The Gelly is legally required to say so. <span class="must">You have to beat Mud Dogs, and Kweef Farts has to lose.</span> Then pick your miracle:</p>
+        <ul>
+          <li>Bindgamer3 wins, Mean Machine wins, CuckRodgers loses, and you outscore Mean Machine by more than 172.66 (and Kweef Farts by more than 48.40), or</li>
+          <li>THE Vagitarians win, CuckRodgers and Mean Machine lose, and you outscore Bindgamer3 by more than 174.98 (and Kweef Farts by more than 48.40).</li>
+        </ul>
+        <p>That's not a path. That's a weather event.</p>
+      </section>
+
+      <section class="wormsec flow" id="worm" aria-labelledby="wormh">
+        <h2 class="wh" id="wormh">Worm Watch</h2>
+        <p>Somebody eats it. <b>Six clubs still can:</b> Drake Draaaake?, THE Vagitarians, CuckRodgers, Mean Machine, Bindgamer3 and Kweef Farts. The four clubs already in the playoffs are safe. Everyone else, put a napkin on.</p>
+        <p>The worm comes from whoever finishes 5-9, sorted by the same rules as the top: head-to-head among the tied clubs when everyone has met the same number of times, otherwise season points. Here's every door to the dirt.</p>
+
+        <h3>If Mud Dogs beat Drake Draaaake?</h3>
+        <ul>
+          <li><b>THE Vagitarians beat Bindgamer3:</b> <b>Drake Draaaake? eats the worm.</b> Guaranteed. Fewest points in the league and it lost head-to-head to everyone else at 5-9.</li>
+          <li><b>THE Vagitarians lose:</b> it's Drake Draaaake? or THE Vagitarians.
+            <ul>
+              <li>If CuckRodgers beats Bijan Mustard, <b>THE Vagitarians eat it</b>. Drake Draaaake? beat them, and so did Mean Machine, whether Mean Machine joins them at 5-9 or not.</li>
+              <li>If CuckRodgers loses, it comes down to points. <b>THE Vagitarians eat it</b> if CuckRodgers finishes with more season points than them (CuckRodgers is 39.38 back). Otherwise <b>Drake Draaaake? eats it</b>.</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3>If Drake Draaaake? beats Mud Dogs</h3>
+        <p>Drake Draaaake? climbs out of the hole and somebody else falls in.</p>
+        <ul>
+          <li><b>THE Vagitarians win too:</b>
+            <ul>
+              <li>CuckRodgers loses, Mean Machine wins: <b>CuckRodgers eats the worm</b>, alone at 5-9. The Steelers already cut Rodgers. Now the league gets to cut CuckRodgers.</li>
+              <li>CuckRodgers wins, Mean Machine loses: <b>Mean Machine eats it</b>, alone at 5-9.</li>
+              <li>Both lose: the two split their season series 1-1, so it goes to points. <b>Mean Machine eats it</b> unless it outscores CuckRodgers by more than 65.60. Then CuckRodgers does.</li>
+              <li>Both win: nobody finishes 5-9. See The Chaos Scenario below.</li>
+            </ul>
+          </li>
+          <li><b>THE Vagitarians lose:</b>
+            <ul>
+              <li>CuckRodgers and Mean Machine both win: <b>THE Vagitarians eat it</b>, alone at 5-9.</li>
+              <li>CuckRodgers wins, Mean Machine loses: <b>THE Vagitarians eat it.</b> Mean Machine beat them, and head-to-head settles it.</li>
+              <li>CuckRodgers loses, Mean Machine wins: the Vagitarians and CuckRodgers split 1-1, so it's points. <b>CuckRodgers eats it</b> unless it outscores the Vagitarians by more than 39.38. Then the Vagitarians do.</li>
+              <li>Both lose: a three-way at 5-9 with the Vagitarians, CuckRodgers and Mean Machine. Usually <b>Mean Machine eats it</b>. If CuckRodgers finishes with more season points than the Vagitarians, <b>the Vagitarians eat it</b> instead. CuckRodgers gets it only if Mean Machine outscores it by more than 65.60 and the Vagitarians stay ahead on points.</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3>The Chaos Scenario</h3>
+        <p>THE Vagitarians, CuckRodgers, Mean Machine and Drake Draaaake? all win. Nobody finishes 5-9, and the worm gets handed to someone in a 6-8 pile through a chain of tiebreakers that changes with every club eliminated. This is the <b>only</b> way Bindgamer3 or Kweef Farts can eat it.</p>
+        <ul>
+          <li><b>Kweef Farts wins:</b> the pile is Bindgamer3, the Vagitarians, CuckRodgers, Mean Machine and Drake Draaaake?. <b>Bindgamer3 usually eats it.</b> Drake Draaaake? beat them head-to-head, and Bindgamer3 is near the bottom on points. Drake Draaaake? can still end up with it, depending on how the points shake out.</li>
+          <li><b>Kweef Farts loses:</b> six clubs at 6-8. <b>Drake Draaaake? usually eats it</b> anyway. A points shuffle can hand it to Kweef Farts or Bindgamer3, and in a rare case Mean Machine.</li>
+        </ul>
+        <p>Imagine going 6-8 in a season where you started 6-7 holding a playoff seat, and finishing <b>last</b>. Bindgamer3 is one bad Sunday from being exactly that guy.</p>
+
+        <h3>The worm odds, in plain English</h3>
+        <ul>
+          <li><b>Drake Draaaake?:</b> the favorite. Beat Mud Dogs and you're probably off the hook. Lose and you need the Vagitarians to lose too.</li>
+          <li><b>THE Vagitarians:</b> the only club in the league that can finish anywhere from 5th to 10th. One game decides between a playoff seat and the worm.</li>
+          <li><b>CuckRodgers and Mean Machine:</b> both safe with a win, unless the chaos scenario puts them back in the pile. With a loss, they're in the worm fight.</li>
+          <li><b>Bindgamer3 and Kweef Farts:</b> they need the chaos scenario, but it's on the board. Bindgamer3 controls the whole thing: beat THE Vagitarians and it's in the playoffs, lose and it could be last.</li>
+        </ul>
+      </section>
+
+      <div class="call flow">
+        <div class="kicker">The Gelly's call</div>
+        <p>Kweef Farts loses to G. O. A. T., because of course it does, and THE Vagitarians beat Bindgamer3 to slide into the 5 seat. Bijan Mustard handles CuckRodgers. Then it all comes down to whether Mean Machine can beat the best team in the league and outscore Bindgamer3 by more than 2.32 while doing it. It can't. Bindgamer3 backs in at 6-8 on a technicality and will act like it earned it.</p>
+        <p style="margin:0">Clip this and hold the Gelly to it. He will grade his own homework Monday, and it will be ugly either way.</p>
+      </div>
+    </div>
+
+    <aside class="grail" aria-label="Standings and the Week 14 slate">
+      <div class="box solid">
+        <div class="bh"><span>Standings</span><em>thru Wk 13</em></div>
+        <div class="bb" style="padding:4px 6px 6px">
+          <table class="st">
+            <thead><tr><th>#</th><th>Club</th><th class="n">W-L</th><th class="n">PF</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Return of The Mac <span class="tag">IN</span></td><td class="n">9-4</td><td class="n">1,766.58</td></tr>
+              <tr><td>2</td><td>Mud Dogs <span class="tag">IN</span></td><td class="n">9-4</td><td class="n">1,527.38</td></tr>
+              <tr><td>3</td><td>G. O. A. T. <span class="tag">IN</span></td><td class="n">8-5</td><td class="n">1,599.12</td></tr>
+              <tr><td>4</td><td>Bijan Mustard <span class="tag">IN</span></td><td class="n">7-6</td><td class="n">1,599.78</td></tr>
+              <tr><td>5</td><td>Bindgamer3</td><td class="n">6-7</td><td class="n">1,488.48</td></tr>
+              <tr class="cut"><td>6</td><td>Kweef Farts</td><td class="n">6-7</td><td class="n">1,361.90</td></tr>
+              <tr><td>7</td><td>THE Vagitarians</td><td class="n">5-8</td><td class="n">1,591.14</td></tr>
+              <tr><td>8</td><td>CuckRodgers</td><td class="n">5-8</td><td class="n">1,551.76</td></tr>
+              <tr><td>9</td><td>Mean Machine</td><td class="n">5-8</td><td class="n">1,486.16</td></tr>
+              <tr><td>10</td><td>Drake Draaaake?</td><td class="n">5-8</td><td class="n">1,313.50</td></tr>
+            </tbody>
+          </table>
+          <div class="foot-note agate">Red rule = playoff line. Six clubs qualify; seeds 1 and 2 get a first-round bye.</div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="bh"><span>Week 14 slate</span><em>winner-take-all</em></div>
+        <div class="bb agate slate">
+          <div><span>Kweef Farts</span><i>at</i><span>G. O. A. T.</span></div>
+          <div><span>THE Vagitarians</span><i>at</i><span>Bindgamer3</span></div>
+          <div><span>Bijan Mustard</span><i>at</i><span>CuckRodgers</span></div>
+          <div><span>Mud Dogs</span><i>at</i><span>Drake Draaaake?</span></div>
+          <div><span>Mean Machine</span><i>at</i><span>Return of The Mac</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="bh"><span>The quick read</span></div>
+        <div class="bb">
+          <b>In with a win:</b> Bindgamer3, Kweef Farts.<br>
+          <b>Must win, then need help:</b> THE Vagitarians, CuckRodgers, Mean Machine.<br>
+          <b>Needs a weather event:</b> Drake Draaaake?.<br>
+          <b>Worm favorites:</b> Drake Draaaake?, THE Vagitarians.
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="bh"><span>How ties break</span></div>
+        <div class="bb agate">
+          1. Head-to-head among the tied clubs, only if every pair met the same number of times.<br>
+          2. Total points for.<br>
+          3. Points against (more wins).<br>
+          With three or more tied, seeds are filled one at a time and the check restarts at head-to-head.
+          <div class="foot-note">ESPN standard order for H2H Points leagues. Point margins quoted are what a club must win the week's scoring by, on top of its result.</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="folio">
+    <span>The Rocky Mountain Valley Dispatch &middot; Special Edition</span>
+    <span>Computed from ESPN results through Week 13 &middot; <a href="index.html">Back to League News</a></span>
+  </div>
+</article>
+</main>
+
+<script src="env.js"></script>
+<script src="franchise.js"></script>
+<script src="auth.js"></script>
+<script src="sitenav.js"></script>
+</body>
+</html>

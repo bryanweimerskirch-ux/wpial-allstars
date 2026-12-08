@@ -118,6 +118,10 @@
        draft-results.html is static and baked into the repo: no backend, no feed, nothing
        to go stale. The board itself is still at draftboard.html for anyone with the URL,
        and this entry points back there next August. */
+    /* Special Edition, Week 14 2026: the playoff picture and Worm Watch. Static, like
+       draft-results — an edition, not a feed. Retire this entry once the playoffs start. */
+    { tab: null,         page: 'playoffs.html',   label: 'Playoff Picture',
+      title: 'Special Edition — every path to the playoffs and the worm, entering Week 14' },
     { tab: null,         page: 'draft-results.html', label: 'Draft Results',
       title: 'The final 2026 keeper draft board — all 16 rounds, read-only, as entered in ESPN' },
     { tab: 'rosters',    page: SHELL,             label: 'Rosters and Round Values',
@@ -162,6 +166,7 @@
        one thing it has already got wrong (press.html) was a page that fell through to
        index.html and lost its highlight. 'draft-results' matches nothing else below:
        it has no 'board', no 'roster', no 'dashboard' in it. */
+    if (p.indexOf('playoffs') !== -1) return 'playoffs.html';
     if (p.indexOf('draft-results') !== -1) return 'draft-results.html';
     if (p.indexOf('draftboard') !== -1) return 'draftboard.html';
     if (p.indexOf('dashboard') !== -1) return 'dashboard.html';
