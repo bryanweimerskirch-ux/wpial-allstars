@@ -2535,8 +2535,17 @@ loadSchedule();
             const bump = (name) => { if (!rec[name]) rec[name] = { w:0,l:0,t:0,pf:0,pa:0, games:[] }; return rec[name]; };
             const weekNums = Object.keys(data.weeks).map(Number).sort((a,b)=>a-b);
             const weekScores = {};   // week -> [{name, pts}]
+            /* Standings are the REGULAR SEASON only: weeks 1-14, top 6 to the playoffs.
+               From Week 15 ESPN's schedule carries playoff and consolation games, and the
+               two bye slots come through as an opponent named "TBD". Seeding rows from every
+               name in the feed turned that placeholder into an 11th team (0-0), and once the
+               playoff games go final they would have been booked into regular-season records.
+               Same rule as press.js computeStandings and geStandings_ in gelly-edition.gs. */
+            const REG_SEASON_LAST_WEEK = 14;
             weekNums.forEach(wk => {
+              if (wk > REG_SEASON_LAST_WEEK) return;
               (data.weeks[wk] || []).forEach(mu => {
+                if (!mu.away || !mu.home || mu.away === 'TBD' || mu.home === 'TBD') return;
                 const a = bump(teamKey(mu.away)), h = bump(teamKey(mu.home));   // seed every team
                 const scored = (mu.awayScore > 0 || mu.homeScore > 0 || mu.winner !== 'UNDECIDED');
                 if (!scored) return;

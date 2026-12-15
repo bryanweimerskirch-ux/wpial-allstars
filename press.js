@@ -448,6 +448,9 @@
         var lh = Number(mu.homeLive != null ? mu.homeLive : mu.homeScore) || 0;
         if (la > 0 || lh > 0 || decided) played = Math.max(played, Number(wk) || 0);
         if (!decided) return;
+        /* The paper follows the playoffs (playedWeek above), but the TABLE is the regular
+           season only: weeks 1-14. Same cutoff as board.html loadStandings. */
+        if (Number(wk) > 14) return;
         var as = Number(mu.awayScore) || 0, hs = Number(mu.homeScore) || 0;
         a.pf += as; a.pa += hs; h.pf += hs; h.pa += as;
         if (mu.winner === 'AWAY') { a.w++; h.l++; a.games.push({ wk: +wk, res: 'W' }); h.games.push({ wk: +wk, res: 'L' }); }
